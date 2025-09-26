@@ -49,6 +49,7 @@ export class BoardPuzzleComponent implements OnInit {
   @Output() puzzleCompleted = new EventEmitter<Puzzle>();
   @Output() puzzleFailed = new EventEmitter<Puzzle>();
   @Output() puzzleEndByTime = new EventEmitter<Puzzle>();
+  @Output() continueToNextPuzzle = new EventEmitter<Puzzle>();
 
   puzzle: Puzzle;
   isPlaying = false;
@@ -72,6 +73,7 @@ export class BoardPuzzleComponent implements OnInit {
   goshPuzzleTime = 0;
   board;
   chessInstance = new Chess();
+  isShowingSolution = false;
 
 
   constructor(
@@ -119,6 +121,7 @@ export class BoardPuzzleComponent implements OnInit {
     // eslint-disable-next-line max-len
     this.currentMoveNumber = 0;
     this.allowMoveArrows = false;
+    this.isShowingSolution = false;
 
     this.arrayFenSolution = [];
     // se construye un arreglo con los fen de la solución
@@ -186,6 +189,11 @@ export class BoardPuzzleComponent implements OnInit {
       switch (event.type) {
 
         case 'moveInputStarted':
+          // No permitir inicio de movimientos mientras se muestra la solución
+          if (this.isShowingSolution) {
+            return false;
+          }
+
           this.removeMarkerNotLastMove(event.square);
           this.board.removeArrows();
 
@@ -223,6 +231,11 @@ export class BoardPuzzleComponent implements OnInit {
                 console.log('Promotion canceled');
               }
             });
+          }
+
+          // No permitir movimientos mientras se muestra la solución
+          if (this.isShowingSolution) {
+            return false;
           }
 
           const objectMove = { from: event.squareFrom, to: event.squareTo };
@@ -392,12 +405,9 @@ export class BoardPuzzleComponent implements OnInit {
       if (this.puzzle.times.total) {
         this.time--;
         if (this.time === 0) {
-          this.puzzleEndByTime.emit({
-            ...this.puzzle, timeUsed: this.timeUsed, fenStartUserPuzzle: this.arrayFenSolution[1],
-            firstMoveSquaresHighlight: [this.arrayMovesSolution[0].slice(0, 2), this.arrayMovesSolution[0].slice(2, 4)]
-          });
-          this.stopTimer();
-          this.isPlaying = false;
+          // En lugar de emitir puzzleEndByTime, mostrar la solución automáticamente
+          this.showSolutionAndContinue();
+          return;
         }
       } else {
         this.time++;
@@ -452,6 +462,11 @@ export class BoardPuzzleComponent implements OnInit {
 
 
   validateMove() {
+    // No permitir validar movimientos mientras se muestra la solución
+    if (this.isShowingSolution) {
+      return;
+    }
+
     const fenChessInstance = this.chessInstance.fen();
 
     this.toolsService.determineChessMoveType(this.fenToCompareAndPlaySound, fenChessInstance);
@@ -597,6 +612,74 @@ export class BoardPuzzleComponent implements OnInit {
     this.chessInstance.load(this.arrayFenSolution[this.currentMoveNumber]);
     this.fenToCompareAndPlaySound = this.chessInstance.fen();
     this.showLastMove();
+  }
+
+  /**
+   * Muestra la solución automáticamente cuando se termina el tiempo
+   * y luego continúa con el siguiente puzzle
+   */
+  async showSolutionAndContinue() {
+    this.stopTimer();
+    this.isPlaying = false;
+    this.isShowingSolution = true;
+
+    // Mostrar todas las jugadas de la solución
+    await this.showSolutionMoves();
+
+    // Después de mostrar la solución, esperar 1 segundo y continuar
+    setTimeout(() => {
+
+      this.puzzleEndByTime.emit({
+        ...this.puzzle,
+        timeUsed: this.timeUsed,
+        fenStartUserPuzzle: this.arrayFenSolution[1],
+        firstMoveSquaresHighlight: [this.arrayMovesSolution[0].slice(0, 2), this.arrayMovesSolution[0].slice(2, 4)]
+      });
+
+
+    }, 1000);
+  }
+
+  /**
+   * Muestra automáticamente todas las jugadas de la solución
+   * Basado en el método startMoves() del componente puzzle-solution
+   */
+  async showSolutionMoves() {
+    // Resetear a la posición inicial del puzzle
+    this.board.removeMarkers();
+    this.board.removeArrows();
+    this.board.setPosition(this.puzzle.fen, true);
+    this.chessInstance.load(this.puzzle.fen);
+    this.currentMoveNumber = 0;
+
+    // Ejecutar todas las jugadas de la solución
+    for (let i = this.currentMoveNumber + 1; i < this.arrayFenSolution.length; i++) {
+      if (!this.isShowingSolution) {
+        break;
+      }
+
+      let lastMove;
+      if (!this.arrayFenSolution[i - 1]) {
+        lastMove = this.puzzle.fen;
+      } else {
+        lastMove = this.arrayFenSolution[i - 1];
+      }
+
+      await this.board.setPosition(this.arrayFenSolution[i], true);
+      this.toolsService.determineChessMoveType(lastMove, this.arrayFenSolution[i]);
+
+      // Esperar 800ms entre movimientos para que sea visible
+      await new Promise<void>((resolve) => {
+        setTimeout(() => resolve(), 800);
+      });
+
+      // Mostrar la última jugada realizada
+      if (this.arrayMovesSolution[i - 1]) {
+        const from = this.arrayMovesSolution[i - 1].slice(0, 2);
+        const to = this.arrayMovesSolution[i - 1].slice(2, 4);
+        this.showLastMove(from, to);
+      }
+    }
   }
 
 }

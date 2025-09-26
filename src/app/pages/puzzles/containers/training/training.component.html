@@ -40,7 +40,8 @@
       <ion-col class="ion-no-padding ion-margin-top" size-xs="12" size-sm="12" size-md="12" size-lg="6" size-xl="6">
         <app-board-puzzle [setPuzzle]="puzzleToPlay" [setForceStopTimer]="forceStopTimerInPuzzleBoard"
           (puzzleCompleted)="onPuzzleCompleted($event, 'good')" (puzzleFailed)="onPuzzleCompleted($event, 'bad')"
-          (puzzleEndByTime)="onPuzzleCompleted($event, 'timeOut')"></app-board-puzzle>
+          (puzzleEndByTime)="onPuzzleCompleted($event, 'timeOut')"
+          (continueToNextPuzzle)="continueToNextPuzzle()"></app-board-puzzle>
       </ion-col>
       <ion-col size-xs="12" size-sm="12" size-md="12" size-lg="6" size-xl="6" offset-lg="3" offset-xl="3"
         *ngIf="isGoshHelperShow">

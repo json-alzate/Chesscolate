@@ -312,27 +312,27 @@ export class TrainingComponent implements OnInit {
 
 
 
-    if (this.plan.planType === 'custom') {
+    // if (this.plan.planType === 'custom') {
 
-      this.plansElosService.calculatePlanElos(
-        puzzleCompleted.rating,
-        puzzleStatus === 'good' ? 1 : 0,
-        this.plan?.uidCustomPlan,
-        this.profileService.getProfile?.uid,
-        puzzleCompleted.themes,
-        puzzleCompleted.openingFamily,
-      );
+    //   this.plansElosService.calculatePlanElos(
+    //     puzzleCompleted.rating,
+    //     puzzleStatus === 'good' ? 1 : 0,
+    //     this.plan?.uidCustomPlan,
+    //     this.profileService.getProfile?.uid,
+    //     puzzleCompleted.themes,
+    //     puzzleCompleted.openingFamily,
+    //   );
 
-    } else {
-      // se actualizan los elo's del usuario
-      this.profileService.calculateEloPuzzlePlan(
-        puzzleCompleted.rating,
-        puzzleStatus === 'good' ? 1 : 0,
-        this.plan.planType,
-        puzzleCompleted.themes,
-        puzzleCompleted.openingFamily,
-      );
-    }
+    // } else {
+    //   // se actualizan los elo's del usuario
+    //   this.profileService.calculateEloPuzzlePlan(
+    //     puzzleCompleted.rating,
+    //     puzzleStatus === 'good' ? 1 : 0,
+    //     this.plan.planType,
+    //     puzzleCompleted.themes,
+    //     puzzleCompleted.openingFamily,
+    //   );
+    // }
 
 
 
@@ -350,11 +350,11 @@ export class TrainingComponent implements OnInit {
         break;
     }
 
-    if (puzzleStatus !== 'good' && this.plan.blocks[this.currentIndexBlock].showPuzzleSolution) {
-      this.showSolution();
-    } else {
-      this.selectPuzzleToPlay();
-    }
+    // if (puzzleStatus !== 'good' && this.plan.blocks[this.currentIndexBlock].showPuzzleSolution) {
+    //   this.showSolution();
+    // } else {
+    this.selectPuzzleToPlay();
+    // }
 
   }
 
@@ -380,6 +380,12 @@ export class TrainingComponent implements OnInit {
       }
     });
 
+  }
+
+  continueToNextPuzzle() {
+    this.forceStopTimerInPuzzleBoard = true;
+    this.selectPuzzleToPlay();
+    this.forceStopTimerInPuzzleBoard = false;
   }
 
 
